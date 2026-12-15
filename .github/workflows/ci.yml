@@ -1,0 +1,35 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  test-api:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest httpx
+
+      - name: Ensure a model artifact exists for testing
+        run: |
+          if [ ! -f models/model.joblib ] && [ ! -f models/logreg_c_1_0.joblib ]; then
+            python -c "import joblib, os; from sklearn.datasets import load_breast_cancer; from sklearn.linear_model import LogisticRegression; os.makedirs('models', exist_ok=True); X, y = load_breast_cancer(return_X_y=True); clf = LogisticRegression(max_iter=1000).fit(X, y); joblib.dump(clf, 'models/model.joblib')"
+          fi
+
+      - name: Run API tests
+        run: pytest -v
